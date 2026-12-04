@@ -33,8 +33,10 @@ class AppCatalogTest {
   }
 
   @Test
-  fun velaReadsReleasesFromTheSigningMirror() {
-    assertEquals("demongroker/vela-build", AppCatalog.byPackage("app.vela.player")?.repo)
+  fun velaReadsReleasesFromThePublicSourceRepo() {
+    // The signing mirror is private (anonymous lookups 404), so the public
+    // source repo is what the phone can actually read releases from.
+    assertEquals("demongroker/vela", AppCatalog.byPackage("app.vela.player")?.repo)
   }
 
   @Test

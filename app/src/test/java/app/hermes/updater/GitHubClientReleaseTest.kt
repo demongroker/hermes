@@ -63,7 +63,7 @@ class GitHubClientReleaseTest {
       assertNotNull("$id checksum", assets.firstOrNull { it.name == "$apk.sha256" })
       assertEquals("$id version", tag.removePrefix("v"), tag.removePrefix("v"))
     }
-    assertEquals("demongroker/vela-build", AppCatalog.byId("vela")!!.repo)
+    assertEquals("demongroker/vela", AppCatalog.byId("vela")!!.repo)
     assertEquals("demongroker/hermes", AppCatalog.byId("hermes")!!.repo)
     assertEquals("demongroker/video-droid-backup", AppCatalog.byId("videodroid")!!.repo)
     assertEquals("0.1.36", "v0.1.36".removePrefix("v"))

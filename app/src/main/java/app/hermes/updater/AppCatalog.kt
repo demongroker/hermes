@@ -64,8 +64,11 @@ object AppCatalog {
       id = "vela",
       displayName = "Vela",
       packageName = "app.vela.player",
-      // Signed builds are published by the mirror repo, not the source repo.
-      repo = "demongroker/vela-build",
+      // Signed builds are published on the public source repo. The old
+      // demongroker/vela-build mirror is private, so anonymous release lookups
+      // from the phone return 404 for it; the source repo serves the same
+      // signed APKs (and .sha256 files) publicly.
+      repo = "demongroker/vela",
       assetPrefix = "vela-",
       certPins = listOf(VELA_PIN),
       shareable = true,
