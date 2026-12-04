@@ -1,3 +1,9 @@
+## 0.1.32
+
+### Changed
+- Launcher icon moved to the cosmic house palette: indigo–violet nebula, violet refresh arc with
+  near-white wing feathers. Monochrome layer regenerated.
+
 ## 0.1.31
 
 ### Fixed
