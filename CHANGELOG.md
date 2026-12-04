@@ -1,3 +1,15 @@
+## 0.1.31
+
+### Fixed
+- **Vela update check no longer fails with HTTP 404.** The catalog read releases from
+  `demongroker/vela-build`, which is private — an unauthenticated release lookup returns 404 for a
+  private repo, so Vela sat on "Release check failed" forever. It now reads `demongroker/vela`, which
+  serves the same signed APKs and `.sha256` files publicly. The certificate pin is unchanged.
+
+### Changed
+- New adaptive icon: gold refresh arc with cyan wing feathers on a warm nebula, monochrome layer
+  added to both launcher XMLs.
+
 ## 0.1.16
 
 ### Changed
