@@ -50,7 +50,7 @@ class GitHubClientReleaseTest {
   @Test
   fun otherAppsStillResolveTheirReleaseAssets() {
     val cases = listOf(
-      Triple("videodroid", "app-release.apk", "v2.9.1"),
+      Triple("videodroid", "VideoDroid-3.1.0.apk", "v3.1.0"),
       Triple("vela", "vela-0.1.36.apk", "v0.1.36"),
       Triple("hermes", "hermes-0.1.18.apk", "v0.1.18"),
     )
@@ -65,7 +65,7 @@ class GitHubClientReleaseTest {
     }
     assertEquals("demongroker/vela", AppCatalog.byId("vela")!!.repo)
     assertEquals("demongroker/hermes", AppCatalog.byId("hermes")!!.repo)
-    assertEquals("demongroker/video-droid-backup", AppCatalog.byId("videodroid")!!.repo)
+    assertEquals("demongroker/video-droid", AppCatalog.byId("videodroid")!!.repo)
     assertEquals("0.1.36", "v0.1.36".removePrefix("v"))
   }
 }
