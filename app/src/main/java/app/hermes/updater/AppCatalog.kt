@@ -44,7 +44,9 @@ object AppCatalog {
       id = "videodroid",
       displayName = "VideoDroid",
       packageName = "com.xerxes.videodroid",
-      repo = "demongroker/video-droid-backup",
+      // Signed APK releases are published on the source repo; the -backup mirror
+      // stalled at 2.9.5, so /releases/latest there returns a stale version.
+      repo = "demongroker/video-droid",
       assetPrefix = "VideoDroid-",
       certPins = listOf(VIDEODROID_PIN),
       shareable = true,

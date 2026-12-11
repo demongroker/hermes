@@ -1,3 +1,11 @@
+## 0.1.33
+
+### Fixed
+- VideoDroid updates now come from `demongroker/video-droid` (the live repo). The previous source,
+  `video-droid-backup`, silently stalled at 2.9.5 — so the checker reported "latest 2.9.5" while the
+  real releases (3.0.0, 3.1.0) went to the main repo and never reached the phone. Same asset name
+  and signing pin, so the install gate is unchanged.
+
 ## 0.1.32
 
 ### Changed
