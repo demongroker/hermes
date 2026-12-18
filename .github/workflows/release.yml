@@ -70,5 +70,5 @@ jobs:
               echo "- \`$(basename "$f" .sha256)\`: \`$(awk '{print $1}' "$f")\`"
             done
           } > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" out/* --title "Hermes ${TAG}" --notes-file "$RUNNER_TEMP/notes.md" || \
-            { gh release upload "$TAG" out/* --clobber; gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"; }
+          gh release create "$TAG" out/* --title "Hermes ${TAG}" --notes-file "$RUNNER_TEMP/notes.md" --latest || \
+            { gh release upload "$TAG" out/* --clobber; gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest; }
