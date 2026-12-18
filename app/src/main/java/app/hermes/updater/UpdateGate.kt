@@ -122,7 +122,7 @@ object Preflight {
     if (!PinRules.versionAllowed(versionPin, releaseVersion)) {
       return GateResult.Blocked(Refusal.VERSION_PIN)
     }
-    if (pinnedCerts.map(::PinRules.normalisePin).none { it.isNotEmpty() }) {
+    if (pinnedCerts.map { PinRules.normalisePin(it) }.none { it.isNotEmpty() }) {
       return GateResult.Blocked(Refusal.NO_PIN)
     }
     val expected = UpdateGate.normalise(expectedSha256)

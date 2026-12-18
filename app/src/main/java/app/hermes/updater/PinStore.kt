@@ -20,7 +20,7 @@ object PinStore {
   fun extraPins(ctx: Context, appId: String): List<String> =
     (prefs(ctx).getString(KEY_EXTRA + appId, "") ?: "")
       .split('\n')
-      .map(::PinRules.normalisePin)
+      .map { PinRules.normalisePin(it) }
       .filter { it.isNotEmpty() }
 
   /** Adds a 64-hex pin; returns false when the value is not a SHA-256 hex digest. */
