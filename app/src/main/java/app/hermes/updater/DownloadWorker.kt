@@ -101,6 +101,8 @@ class DownloadWorker(
             )
             "Opening the installer for ${app.displayName}"
           }
+          FlowState.WaitingForInstall -> "Waiting on install"
+          is FlowState.Installed -> "Installed ${app.displayName}"
           is FlowState.WaitingForNetwork -> "Waiting for a connection"
           is FlowState.Blocked -> st.message
           is FlowState.Failed -> st.message
@@ -180,7 +182,9 @@ class DownloadWorker(
       InstallPhase.SUCCEEDED -> {
         UpdateNotifier.cancelForPackage(ctx, pkg)
         UpdateNotifier.updated(ctx, pkg, app.displayName, version)
-        publish(app.id, FlowState.Idle)
+        // Keep a success state so the card can offer Open immediately, without waiting
+        // for the next release check to notice the new version.
+        publish(app.id, FlowState.Installed(version))
         InstallCoordinator.clear(pkg)
         true
       }
@@ -322,7 +326,8 @@ class DownloadWorker(
     /** Drop non-terminal states left behind by a killed worker after a reboot/relaunch. */
     fun clearStale() {
       _states.value = _states.value.filterValues {
-        it is FlowState.Idle || it is FlowState.Failed || it is FlowState.Blocked
+        it is FlowState.Idle || it is FlowState.Failed || it is FlowState.Blocked ||
+          it is FlowState.Installed
       }
     }
 

@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Share
@@ -36,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,6 +120,13 @@ class MainActivity : ComponentActivity() {
     // Worker progress: survives the Activity, so a download that started earlier
     // (or that finished while the app was backgrounded) still shows here.
     val downloadStates by DownloadWorker.states.collectAsState()
+    // Apps whose install just succeeded in this session: their card offers Open straight away.
+    val freshInstalled = remember { mutableStateMapOf<String, Boolean>() }
+    LaunchedEffect(downloadStates) {
+      downloadStates.forEach { (id, st) ->
+        if (st is FlowState.Installed) freshInstalled[id] = true
+      }
+    }
     var confirmRow by remember { mutableStateOf<UpdateRow?>(null) }
     var confirmBatch by remember { mutableStateOf<List<UpdateRow>?>(null) }
     val scope = rememberCoroutineScope()
@@ -143,7 +153,11 @@ class MainActivity : ComponentActivity() {
               ?: CatalogCopy.NOT_INSTALLED,
             latest = null,
             available = false,
-            pinned = app.certPins.isNotEmpty(),
+            pinned = PinRules.effectivePins(
+              app.certPins,
+              PinStore.extraPins(this@MainActivity, app.id),
+            ).isNotEmpty(),
+            versionPin = PinStore.versionPin(this@MainActivity, app.id),
           )
         }
       }
@@ -178,8 +192,11 @@ class MainActivity : ComponentActivity() {
       // On install success or app resume, re-read installed versions (done above) and
       // clear any stale installer/progress state for cards that are now settled.
       rows.filter { UpdateCardSync.isSettled(it.installed, it.latest) }.forEach { row ->
-        flowStates.remove(row.app.id)
-        DownloadWorker.clear(row.app.id)
+        // A fresh install keeps its Installed state so the card can offer Open immediately.
+        if (downloadStates[row.app.id] !is FlowState.Installed) {
+          flowStates.remove(row.app.id)
+          DownloadWorker.clear(row.app.id)
+        }
         InstallCoordinator.clear(row.app.packageName)
       }
       lastChecked = timeFormat.format(Date())
@@ -191,6 +208,7 @@ class MainActivity : ComponentActivity() {
     val runningAny = rows.any { row ->
       CatalogCopy.isRunning(downloadStates[row.app.id] ?: flowStates[row.app.id] ?: FlowState.Idle)
     }
+    val overall = CatalogCopy.overall(pending.size, checking, runningAny)
 
     fun startFlow(row: UpdateRow) {
       // Hand the download to WorkManager: a coroutine in this scope dies when the Activity
@@ -290,28 +308,16 @@ class MainActivity : ComponentActivity() {
         onDismissRequest = { showPins = false },
         title = { Text("Signing pins") },
         text = {
-          Column {
+          Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(
               "Every install is refused unless the APK carries one of these certificates. " +
-                "Prefixes shown only.",
+                "Prefixes shown only. Add a 64-hex SHA-256 pin to allow another certificate " +
+                "for one app, or pin an exact version — blank allows every version.",
               style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(12.dp))
             AppCatalog.apps.forEach { app ->
-              val pin = app.certPins.firstOrNull()
-              Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                Text(
-                  app.displayName,
-                  style = MaterialTheme.typography.bodyMedium,
-                  modifier = Modifier.width(110.dp),
-                )
-                Text(
-                  pin?.take(8) ?: "unpinned",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = if (pin == null) LocalHermesTones.current.danger
-                  else LocalHermesTones.current.muted,
-                )
-              }
+              PinEditor(app = app, onChanged = { refreshKey++ })
             }
           }
         },
@@ -339,31 +345,32 @@ class MainActivity : ComponentActivity() {
             color = MaterialTheme.colorScheme.primary,
           )
           Text(
-            if (lastChecked == null) status else "$status · $lastChecked",
+            when {
+              lastChecked == null -> status
+              checking -> status
+              else -> "${overall.text} · $lastChecked"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = LocalHermesTones.current.muted,
           )
         }
         Column(horizontalAlignment = Alignment.End) {
-          // The batch control: hidden at zero, "Updating n…" and disabled while any download
-          // is in flight so a batch can never be enqueued twice.
-          if (pending.isNotEmpty()) {
-            Button(
-              onClick = { onUpdateAllTap(pending) },
-              enabled = !runningAny && !checking,
-              modifier = Modifier.height(30.dp),
-              shape = MaterialTheme.shapes.small,
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-            ) {
-              Text(
-                if (runningAny) "Updating ${pending.size}…" else "Update all (${pending.size})",
-                style = MaterialTheme.typography.labelMedium,
-              )
-            }
+          // The batch control stays visible: a count of 0 means everything is current.
+          Button(
+            onClick = { onUpdateAllTap(pending) },
+            enabled = pending.isNotEmpty() && !runningAny && !checking,
+            modifier = Modifier.height(32.dp),
+            shape = MaterialTheme.shapes.small,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+          ) {
+            Text(
+              if (runningAny) "Updating ${pending.size}…" else "Update all (${pending.size})",
+              style = MaterialTheme.typography.labelMedium,
+            )
           }
           Row {
             TextButton(
-              onClick = { refreshKey++ },
+              onClick = { freshInstalled.clear(); refreshKey++ },
               enabled = !checking,
               modifier = Modifier.height(32.dp),
               contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
@@ -390,10 +397,14 @@ class MainActivity : ComponentActivity() {
           // Once an APK has been handed over, the installer machine drives the card. Byte and
           // checksum progress still win while those are moving.
           val installPhase = installPhases[row.app.packageName] ?: InstallPhase.IDLE
+          val justInstalled = freshInstalled[row.app.id] == true || base is FlowState.Installed
           val state = when {
-            UpdateCardSync.isSettled(row.installed, row.latest) -> FlowState.Idle
-            base is FlowState.Downloading || base is FlowState.Verifying -> base
+            UpdateCardSync.isSettled(row.installed, row.latest) && base !is FlowState.Installed ->
+              FlowState.Idle
+            base is FlowState.Downloading || base is FlowState.Verifying ||
+              base is FlowState.WaitingForInstall -> base
             installPhase != InstallPhase.IDLE -> InstallStateMachine.flowState(installPhase)
+            base is FlowState.Installed -> FlowState.Idle
             else -> base
           }
           val running = CatalogCopy.isRunning(state)
@@ -405,6 +416,7 @@ class MainActivity : ComponentActivity() {
             available = row.available,
             state = state,
             checkError = row.checkError,
+            justInstalled = justInstalled,
           )
           val action = CatalogCopy.action(
             running = running,
@@ -413,6 +425,8 @@ class MainActivity : ComponentActivity() {
             latest = row.latest,
             failed = row.failed,
             available = row.available,
+            justInstalled = justInstalled,
+            selfUpdate = row.app.packageName == packageName,
           )
           val pct = CatalogCopy.progressPercent(state)
           val downloading = state is FlowState.Downloading
@@ -426,14 +440,14 @@ class MainActivity : ComponentActivity() {
           }
 
           Card(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
             ),
             border = hermesCardBorder,
           ) {
-            Column(Modifier.padding(10.dp)) {
+            Column(Modifier.padding(12.dp)) {
               // ONE dense row: identity + versions on the left, the single action and the
               // open/share icon actions on the right. Nothing stacks full-width any more.
               Row(
@@ -457,19 +471,16 @@ class MainActivity : ComponentActivity() {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
-                  // "Up to date" is the one status with nothing to act on — it stays implicit
-                  // so an up-to-date app costs a single line instead of two.
-                  if (line.tone != Tone.GOOD) {
-                    Text(
-                      line.text,
-                      style = MaterialTheme.typography.bodySmall,
-                      fontWeight = if (line.tone == Tone.BAD) FontWeight.SemiBold
-                      else FontWeight.Normal,
-                      color = toneColor,
-                      maxLines = 2,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                  }
+                  // Every card carries one explicit state line, including "Up to date".
+                  Text(
+                    line.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (line.tone == Tone.BAD) FontWeight.SemiBold
+                    else FontWeight.Normal,
+                    color = toneColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                  )
                 }
                 // The card's one primary action as a compact pill. While the bytes are moving
                 // the pill is replaced by the live percent, so the row never grows for it.
@@ -490,7 +501,10 @@ class MainActivity : ComponentActivity() {
                   }
                 } else if (action != null) {
                   Button(
-                    onClick = { onUpdateTap(row) },
+                    onClick = {
+                      if (action == "Open" || action == "Open Hermes") openApp(row)
+                      else onUpdateTap(row)
+                    },
                     enabled = !running && !flow.isBusy,
                     modifier = Modifier.height(32.dp),
                     shape = MaterialTheme.shapes.small,
@@ -534,6 +548,69 @@ class MainActivity : ComponentActivity() {
             }
           }
         }
+      }
+    }
+  }
+
+  /** One app's editable row inside the Signing pins dialog (P-125). */
+  @Composable
+  private fun PinEditor(app: CatalogApp, onChanged: () -> Unit) {
+    val ctx = this@MainActivity
+    var pinDraft by remember(app.id) { mutableStateOf("") }
+    var verDraft by remember(app.id) { mutableStateOf(PinStore.versionPin(ctx, app.id) ?: "") }
+    val tones = LocalHermesTones.current
+    val extras = PinStore.extraPins(ctx, app.id)
+    val pins = app.certPins + extras
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+      Text(
+        app.displayName,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      if (pins.isEmpty()) {
+        Text(
+          "unpinned — installs refused",
+          style = MaterialTheme.typography.bodySmall,
+          color = tones.danger,
+        )
+      } else {
+        pins.forEach { pin ->
+          Text(
+            pin.take(8),
+            style = MaterialTheme.typography.bodySmall,
+            color = tones.muted,
+          )
+        }
+      }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+          value = pinDraft,
+          onValueChange = { pinDraft = it },
+          label = { Text("Add pin (64 hex)") },
+          singleLine = true,
+          modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = {
+          if (PinStore.addPin(ctx, app.id, pinDraft)) {
+            pinDraft = ""
+            onChanged()
+          } else {
+            Toast.makeText(ctx, "Pin must be a 64-character SHA-256 hex digest", Toast.LENGTH_SHORT).show()
+          }
+        }) { Text("Add") }
+      }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+          value = verDraft,
+          onValueChange = { verDraft = it },
+          label = { Text("Exact version pin (blank = any)") },
+          singleLine = true,
+          modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = {
+          PinStore.setVersionPin(ctx, app.id, verDraft)
+          onChanged()
+        }) { Text("Pin") }
       }
     }
   }

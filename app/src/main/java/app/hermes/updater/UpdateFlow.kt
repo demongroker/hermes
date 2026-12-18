@@ -11,7 +11,12 @@ sealed interface FlowState {
   data object Verifying : FlowState
   data class Blocked(val message: String) : FlowState
   data object Installing : FlowState
+  /** The system installer / confirm dialog is in front of the user — no result yet. */
+  data object WaitingForInstall : FlowState
   data class Failed(val message: String) : FlowState
+
+  /** The install succeeded during this session; the card can offer Open immediately. */
+  data class Installed(val version: String?) : FlowState
 
   /**
    * The connection dropped mid-download. The partial file is kept and the worker asks
@@ -29,6 +34,7 @@ fun Refusal.message(): String = when (this) {
   Refusal.CERT_MISMATCH -> "Signed by an unknown certificate, not the pinned developer — install refused."
   Refusal.INSTALLED_CERT_MISSING -> "Signature does not match the installed app — an update must continue the same app."
   Refusal.TRUNCATED -> "File too small — truncated download, install refused."
+  Refusal.VERSION_PIN -> "Version pinned to another release — install refused."
 }
 
 /**
@@ -75,6 +81,22 @@ class UpdateFlow(
     val dest = File(dir, "${app.id}-${release.tag}.apk")
     val part = File(dir, "${dest.name}.part")
     try {
+      // Pre-download gate (P-125): everything knowable before a byte moves — pin, checksum
+      // asset, minimum size and the optional exact-version pin — must pass first, so a bad
+      // release is refused before any data is spent on a metered connection.
+      val expected = release.sha256Asset?.let { runCatching { client.fetchText(it.url) }.getOrNull() }
+      val preflight = Preflight.check(
+        pinnedCerts = PinRules.effectivePins(app.certPins, PinStore.extraPins(context, app.id)),
+        hasChecksumAsset = release.sha256Asset != null,
+        expectedSha256 = expected,
+        apkBytes = release.apk.sizeBytes,
+        versionPin = PinStore.versionPin(context, app.id),
+        releaseVersion = release.tag.removePrefix("v"),
+      )
+      if (preflight is GateResult.Blocked) {
+        onState(FlowState.Blocked(preflight.reason.message()))
+        return true
+      }
       onState(FlowState.Downloading(-1))
       val result = client.download(release.apk.url, part, shouldStop) { pct -> onState(FlowState.Downloading(pct)) }
       if (result is DownloadResult.Cancelled) {
@@ -94,7 +116,6 @@ class UpdateFlow(
       }
       part.renameTo(dest)
       onState(FlowState.Verifying)
-      val expected = release.sha256Asset?.let { client.fetchText(it.url) }
       when (val result = installer.verify(app, dest, expected)) {
         is GateResult.Blocked -> {
           dest.delete()

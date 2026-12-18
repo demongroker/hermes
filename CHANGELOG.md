@@ -1,3 +1,17 @@
+## 0.2.0
+
+### Added
+- Per-app state line on every card: up to date, update available, downloading x%, waiting on
+  install, or the exact failure reason (checksum mismatch, certificate pin mismatch, check failed).
+- Pre-download gate: pin, checksum asset, minimum size and the optional exact-version pin are
+  checked before a single APK byte is fetched, so a bad release stops on a metered link.
+- Signing pins dialog now edits the allow-list: add a 64-hex certificate pin per app and set an
+  optional exact-version pin (blank = any); everything still fails closed.
+- Self-update flow for the Hermes card: after an install it offers Open Hermes; any other
+  successfully installed card offers Open immediately without waiting for the next check.
+- Header keeps Update all visible with a count (0 = up to date), an overall state line and the
+  last-check time.
+
 ## 0.1.33
 
 ### Fixed

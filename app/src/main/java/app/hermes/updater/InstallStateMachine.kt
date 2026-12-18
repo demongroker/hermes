@@ -107,6 +107,7 @@ object InstallStateMachine {
     InstallPhase.SUCCEEDED -> FlowState.Idle
     InstallPhase.CANCELLED -> FlowState.Failed("Install cancelled")
     InstallPhase.FAILED, InstallPhase.TIMED_OUT -> FlowState.Failed(InstallRetry.TAP_TO_RETRY)
+    InstallPhase.WAITING_FOR_USER -> FlowState.WaitingForInstall
     else -> FlowState.Installing
   }
 }

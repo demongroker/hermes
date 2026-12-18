@@ -9,6 +9,7 @@ enum class Refusal {
   CERT_MISMATCH,
   INSTALLED_CERT_MISSING,
   TRUNCATED,
+  VERSION_PIN,
 }
 
 sealed interface GateResult {
@@ -73,4 +74,64 @@ object UpdateGate {
   /** Hashes and digests are compared as lowercase hex, first token only (`sha256sum` output). */
   fun normalise(value: String?): String =
     value?.trim()?.lowercase()?.substringBefore(' ')?.replace(":", "")?.removePrefix("sha256:") ?: ""
+}
+
+/**
+ * Rules for the owner-managed pin allow-list and the optional exact-version pin.
+ * Pure so the fail-closed behaviour can be unit-tested.
+ */
+object PinRules {
+
+  private val HEX64 = Regex("^[0-9a-f]{64}$")
+
+  fun normalisePin(value: String?): String =
+    value?.trim()?.lowercase()?.replace(":", "")?.removePrefix("sha256:") ?: ""
+
+  fun isValidPin(value: String?): Boolean = HEX64.matches(normalisePin(value))
+
+  /** The catalog pins plus any owner-added pins, normalised and de-duplicated. */
+  fun effectivePins(catalogPins: List<String>, extras: List<String>): List<String> =
+    (catalogPins + extras).map(::normalisePin).filter { it.isNotEmpty() }.distinct()
+
+  /**
+   * An exact-version pin admits only that version (leading "v" ignored). No pin = every
+   * version is allowed; a pin with no release read yet allows nothing (fail closed).
+   */
+  fun versionAllowed(versionPin: String?, latest: String?): Boolean {
+    val pin = versionPin?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() } ?: return true
+    val candidate = latest?.trim()?.removePrefix("v") ?: return false
+    return candidate == pin
+  }
+}
+
+/**
+ * The pre-download gate: what can be known about a release before a single APK byte is
+ * fetched. A refused preflight must stop on a metered connection instead of downloading a
+ * release that could never install.
+ */
+object Preflight {
+
+  fun check(
+    pinnedCerts: List<String>,
+    hasChecksumAsset: Boolean,
+    expectedSha256: String?,
+    apkBytes: Long,
+    versionPin: String? = null,
+    releaseVersion: String? = null,
+  ): GateResult {
+    if (!PinRules.versionAllowed(versionPin, releaseVersion)) {
+      return GateResult.Blocked(Refusal.VERSION_PIN)
+    }
+    if (pinnedCerts.map(::PinRules.normalisePin).none { it.isNotEmpty() }) {
+      return GateResult.Blocked(Refusal.NO_PIN)
+    }
+    val expected = UpdateGate.normalise(expectedSha256)
+    if (!hasChecksumAsset || expected.isEmpty() || expected.length != 64) {
+      return GateResult.Blocked(Refusal.HASH_MISSING)
+    }
+    if (apkBytes < UpdateGate.MIN_APK_BYTES) {
+      return GateResult.Blocked(Refusal.TRUNCATED)
+    }
+    return GateResult.Allowed
+  }
 }

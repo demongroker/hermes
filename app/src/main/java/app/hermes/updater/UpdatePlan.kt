@@ -16,6 +16,8 @@ data class UpdateRow(
   val pinned: Boolean,
   val failed: Boolean = false,
   val checkError: String? = null,
+  /** Optional exact-version pin: only this published version may be offered/installed. */
+  val versionPin: String? = null,
 )
 
 /** One app a batch tap will enqueue: the catalog id and the unique work name it maps to. */
@@ -52,6 +54,7 @@ object UpdatePlanner {
       row.installed.isNotBlank() &&
       row.installed != CatalogCopy.NOT_INSTALLED &&
       row.latest != null &&
+      PinRules.versionAllowed(row.versionPin, row.latest) &&
       Versions.isNewer(row.latest, row.installed)
 
   /** The rows a batch tap will enqueue, in catalog order. */
