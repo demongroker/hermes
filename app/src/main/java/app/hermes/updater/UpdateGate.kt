@@ -85,7 +85,7 @@ object PinRules {
   private val HEX64 = Regex("^[0-9a-f]{64}$")
 
   fun normalisePin(value: String?): String =
-    value?.trim()?.lowercase()?.replace(":", "")?.removePrefix("sha256:") ?: ""
+    value?.trim()?.lowercase()?.removePrefix("sha256:")?.replace(":", "") ?: ""
 
   fun isValidPin(value: String?): Boolean = HEX64.matches(normalisePin(value))
 
