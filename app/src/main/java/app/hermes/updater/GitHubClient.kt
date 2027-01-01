@@ -62,6 +62,7 @@ data class LatestRelease(
   val body: String,
   val apk: Asset,
   val sha256Asset: Asset?,
+  val publishedAt: String? = null,
 )
 
 /**
@@ -107,6 +108,7 @@ class GitHubClient(
       body = release.optString("body"),
       apk = apk,
       sha256Asset = candidates.firstOrNull { it.name == "${apk.name}.sha256" },
+      publishedAt = release.optString("published_at").takeIf { it.isNotBlank() },
     ))
   }
 

@@ -1,3 +1,39 @@
+## 0.2.1
+
+### Changed
+- UI refresh: one top bar (Hermes + single status line, "Update all (n)" only when updates exist,
+  green Up to date chip otherwise), refresh icon, pull-to-refresh, Pins moved into a Settings sheet
+  behind the overflow menu.
+- Cards: real app icons (monogram fallback), coloured status chips, shimmer skeleton on the version
+  line while checking, 44–48 dp touch targets, "42% · Cancel" + thin progress bar while downloading.
+- Tap a card for a detail bottom sheet: installed/latest, APK size, release date, GitHub release
+  notes, signing-pin prefix, Open/Share.
+- Snackbar with Retry replaces Toasts for cancel and share errors; network chip shows Wi-Fi or
+  "Metered — asks first".
+- Settings sheet: masked GitHub token field (EncryptedSharedPreferences), notifications toggle,
+  daily-check info, editable pins, About (version, MIT licence).
+- Launcher icon: single geometry for colour and monochrome — gold "H" whose crossbar is a refresh
+  arc with an arrowhead, on flat navy; all mipmap PNGs and adaptive XMLs regenerated.
+
+### Fixed
+- main now contains the 0.2.0 tree (PinStore, pre-download gate, persistent header) plus the
+  release workflow --latest change; CI guards that a tag's version exists on main.
+- Corrected the 0.1.32 icon note to match the actual winged-H drawable.
+
+## 0.2.0
+
+### Added
+- Per-app state line on every card: up to date, update available, downloading x%, waiting on
+  install, or the exact failure reason (checksum mismatch, certificate pin mismatch, check failed).
+- Pre-download gate: pin, checksum asset, minimum size and the optional exact-version pin are
+  checked before a single APK byte is fetched, so a bad release stops on a metered link.
+- Signing pins dialog now edits the allow-list: add a 64-hex certificate pin per app and set an
+  optional exact-version pin (blank = any); everything still fails closed.
+- Self-update flow for the Hermes card: after an install it offers Open Hermes; any other
+  successfully installed card offers Open immediately without waiting for the next check.
+- Header keeps Update all visible with a count (0 = up to date), an overall state line and the
+  last-check time.
+
 ## 0.1.33
 
 ### Fixed
@@ -9,8 +45,7 @@
 ## 0.1.32
 
 ### Changed
-- Launcher icon moved to the cosmic house palette: indigo–violet nebula, violet refresh arc with
-  near-white wing feathers. Monochrome layer regenerated.
+- Launcher icon: winged gold "H" on the navy gradient; monochrome layer matched the colour glyph.
 
 ## 0.1.31
 

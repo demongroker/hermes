@@ -26,10 +26,13 @@ object CatalogCopy {
     available: Boolean,
     state: FlowState,
     checkError: String? = null,
+    justInstalled: Boolean = false,
   ): StatusLine = when {
     !pinned -> StatusLine("No signing pin — installs refused (fail closed)", Tone.BAD)
+    justInstalled || state is FlowState.Installed -> StatusLine("Installed — tap Open", Tone.GOOD)
     state is FlowState.Downloading ->
       StatusLine(if (state.percent >= 0) "Downloading ${state.percent}%" else "Downloading…", Tone.BUSY)
+    state is FlowState.WaitingForInstall -> StatusLine("Waiting on install", Tone.BUSY)
     state is FlowState.Verifying -> StatusLine("Verifying checksum and signature…", Tone.BUSY)
     state is FlowState.Installing -> StatusLine("Opening the system installer…", Tone.BUSY)
     state is FlowState.WaitingForNetwork -> StatusLine(state.message, Tone.WARN)
@@ -39,6 +42,17 @@ object CatalogCopy {
     available -> StatusLine("Update available", Tone.WARN)
     latest == null && !failed -> StatusLine("Checking…", Tone.NEUTRAL)
     failed -> StatusLine(checkError?.let { "Release check failed — $it" } ?: "Release check failed — tap Retry", Tone.BAD)
+    else -> StatusLine("Up to date", Tone.GOOD)
+  }
+
+  /**
+   * The header's one overall state, derived from the same planner inputs as the batch count.
+   */
+  fun overall(pendingCount: Int, checking: Boolean, busy: Boolean): StatusLine = when {
+    checking -> StatusLine("Checking…", Tone.NEUTRAL)
+    busy -> StatusLine("Busy — updating", Tone.BUSY)
+    pendingCount > 0 ->
+      StatusLine(if (pendingCount == 1) "1 update available" else "$pendingCount updates available", Tone.WARN)
     else -> StatusLine("Up to date", Tone.GOOD)
   }
 
@@ -53,9 +67,12 @@ object CatalogCopy {
     latest: String?,
     failed: Boolean,
     available: Boolean,
+    justInstalled: Boolean = false,
+    selfUpdate: Boolean = false,
   ): String? {
     if (!pinned) return null
     if (running) return "Working…"
+    if (justInstalled) return if (selfUpdate) "Open Hermes" else "Open"
     if (available) return "Update"
     if (row_missing(installed) && latest != null) return "Install"
     if (failed) return "Retry"
@@ -65,7 +82,7 @@ object CatalogCopy {
   /** True while a download/verify/install is in flight — the action must be disabled then. */
   fun isRunning(state: FlowState): Boolean =
     state is FlowState.Downloading || state is FlowState.Verifying ||
-      state is FlowState.Installing
+      state is FlowState.Installing || state is FlowState.WaitingForInstall
 
   fun progressPercent(state: FlowState): Int? =
     (state as? FlowState.Downloading)?.percent?.takeIf { it >= 0 }

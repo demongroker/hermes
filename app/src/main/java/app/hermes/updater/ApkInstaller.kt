@@ -69,7 +69,7 @@ class ApkInstaller(private val context: Context) {
       expectedSha256 = expectedSha256,
       actualSha256 = sha256(file),
       sizeBytes = file.length(),
-      pinnedCerts = app.certPins,
+      pinnedCerts = PinRules.effectivePins(app.certPins, PinStore.extraPins(context, app.id)),
       downloadedCerts = apkCerts(file),
       installedCerts = installedInfo(app.packageName)?.certs,
     )

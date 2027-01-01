@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <path android:fillColor="#FFD4AF37" android:pathData="M51,26 h6 v56 h-6 z"/>
-  <path android:fillColor="#FFD4AF37" android:pathData="M40,48 h28 v6 h-28 z"/>
-  <path android:fillColor="#FFD4AF37" android:pathData="M48,38 L20,30 L27,45 L48,50 Z"/>
-  <path android:fillColor="#FFD4AF37" android:pathData="M60,38 L88,30 L81,45 L60,50 Z"/>
-  <path android:fillColor="#FFD4AF37" android:pathData="M48,52 L24,48 L29,60 L48,58 Z"/>
-  <path android:fillColor="#FFD4AF37" android:pathData="M60,52 L84,48 L79,60 L60,58 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <!-- H stems -->
+  <path android:fillColor="#FFD4AF37" android:pathData="M33,24h8v60h-8z" />
+  <path android:fillColor="#FFD4AF37" android:pathData="M67,24h8v60h-8z" />
+  <!-- Crossbar: refresh arc ending in an arrowhead -->
+  <path android:fillColor="#FFD4AF37" android:pathData="M31.45,53.8 A24,24 0 0 1 76.55,53.8 L69,56.5 A16,16 0 0 0 39,56.5 Z" />
+  <path android:fillColor="#FFD4AF37" android:pathData="M72,50 L86,60 L73,65 Z" />
 </vector>
