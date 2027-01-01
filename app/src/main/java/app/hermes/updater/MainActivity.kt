@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
               ) {
                 Text(
-                  if (runningAny) "Updating…" else "Update all (${pending.size})",
+                  if (runningAny) "Updating ${pending.size}…" else "Update all (${pending.size})",
                   style = MaterialTheme.typography.labelMedium,
                 )
               }
@@ -662,7 +662,11 @@ class MainActivity : ComponentActivity() {
                   onClick = { openApp(row); detailId = null },
                   modifier = Modifier.height(48.dp),
                 ) {
-                  Icon(Icons.Filled.ExitToApp, null, modifier = Modifier.size(18.dp))
+                  Icon(
+                    Icons.Filled.ExitToApp,
+                    contentDescription = "Open ${row.app.displayName}",
+                    modifier = Modifier.size(18.dp),
+                  )
                   Spacer(Modifier.width(6.dp))
                   Text("Open")
                 }
