@@ -17,6 +17,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +73,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,12 +82,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.WindowCompat
 import app.hermes.updater.ui.CatalogCopy
 import app.hermes.updater.ui.HermesTheme
 import app.hermes.updater.ui.LocalHermesTones
@@ -119,6 +123,17 @@ class MainActivity : ComponentActivity() {
 
     setContent {
       HermesTheme {
+        // Material's light theme keeps white status-bar icons otherwise: force dark icons
+        // on light surfaces and white icons in dark mode, reacting to theme changes.
+        val dark = isSystemInDarkTheme()
+        val view = LocalView.current
+        SideEffect {
+          val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+          WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+          }
+        }
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           AppList(installer = installer, sharer = sharer, client = client, flow = flow)
         }
@@ -437,7 +452,7 @@ class MainActivity : ComponentActivity() {
             IconButton(
               onClick = { freshInstalled.clear(); refreshKey++ },
               enabled = !checking,
-              modifier = Modifier.size(48.dp),
+              modifier = Modifier.size(52.dp),
             ) {
               Icon(
                 Icons.Filled.Refresh,
@@ -448,7 +463,7 @@ class MainActivity : ComponentActivity() {
             }
             IconButton(
               onClick = { showSettings = true },
-              modifier = Modifier.size(48.dp),
+              modifier = Modifier.size(52.dp),
             ) {
               Icon(
                 Icons.Filled.MoreVert,
@@ -644,18 +659,6 @@ class MainActivity : ComponentActivity() {
               pins.firstOrNull()?.let { UiCopy.pinPrefix(it) + "…" } ?: "unpinned",
             )
             Spacer(Modifier.height(12.dp))
-            Text(
-              "Release notes",
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-              release?.body?.takeIf { it.isNotBlank() } ?: "No release notes.",
-              style = MaterialTheme.typography.bodySmall,
-              color = LocalHermesTones.current.muted,
-            )
-            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               if (row.installed != CatalogCopy.NOT_INSTALLED) {
                 Button(
@@ -682,6 +685,18 @@ class MainActivity : ComponentActivity() {
                 }
               }
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+              "Release notes",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+              release?.body?.takeIf { it.isNotBlank() } ?: "No release notes.",
+              style = MaterialTheme.typography.bodySmall,
+              color = LocalHermesTones.current.muted,
+            )
           }
         }
       }

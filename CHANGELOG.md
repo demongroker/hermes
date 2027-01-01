@@ -1,3 +1,12 @@
+## 0.2.2
+
+### Fixed
+- Light theme: status-bar and navigation-bar icons now switch to dark icons on light surfaces
+  (and back in dark mode) instead of white-on-white.
+- Header refresh and overflow buttons enlarged to 52 dp so their clickable bounds clear the
+  44 dp touch-target floor on every density.
+- Detail sheet: Open/Share now sit above the release notes so they are reachable without scrolling.
+
 ## 0.2.1
 
 ### Changed

@@ -12,8 +12,8 @@ android {
     applicationId = "app.hermes.updater"
     minSdk = 26
     targetSdk = 36
-    versionCode = 36
-    versionName = "0.2.1"
+    versionCode = 37
+    versionName = "0.2.2"
   }
 
   buildFeatures {
