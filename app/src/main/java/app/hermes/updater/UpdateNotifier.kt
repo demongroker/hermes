@@ -36,7 +36,7 @@ object UpdateNotifier {
   }
 
   /** True when the owner has not revoked notifications (Android 13+ asks at runtime). */
-  fun enabled(ctx: Context): Boolean = runCatching {
+  fun enabled(ctx: Context): Boolean = NotifyPrefs.enabled(ctx) && runCatching {
     NotificationManagerCompat.from(ctx).areNotificationsEnabled()
   }.getOrDefault(false)
 
